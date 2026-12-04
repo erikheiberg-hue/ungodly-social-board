@@ -252,8 +252,8 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
       <li>Claude reads YouTube Studio, X Analytics, Meta Business Suite (Instagram and Facebook) and Threads Insights in Erik's signed-in Chrome once a day and refreshes every number here. The refresh needs that computer on with Chrome open.</li>
       <li>Views means YouTube views, X impressions, and Meta and Threads views. Meta retired Facebook reach on Oct 31, 2026, so reach isn't used for comparisons.</li>
       <li>Newer posts have had less time to collect views: compare engagement rates across ages, not totals.</li>
-      <li>Organic posts only. Instagram and Facebook account totals in Meta Business Suite are far higher because they include paid campaigns.</li>
-      <li>Threads appears once its account is signed in on the refresh computer.</li>
+      <li>Posts are the ones on each profile. Ads made as separate creatives (Meta ads that never appear on the Page, X promoted-only posts) are left out. When an ad runs on a post itself (a boosted Meta post, a promoted X post, a YouTube video used as an ad), the platform counts the paid views and engagement on that post and doesn't split them out, so those posts include paid reach. The two YouTube launch trailers are almost all ad views. Meta Business Suite account totals are higher still because they include every paid campaign.</li>
+      <li>Sources read on the latest refresh: <span data-draw="sources">—</span></li>
       <li>AppsFlyer numbers are refreshed daily with the rest of the board and cover the last 120 days.</li>
     </ul>
   </section>
@@ -369,6 +369,16 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 
   // Header
   dash.draw('asof', (el) => { const r = rows('followers'); el.textContent = r && r.length ? sdate(d3.max(r, (o) => o.date)) : '—'; });
+  // Which channels were read on the latest refresh; any older one kept its previous numbers (usually a sign-in was needed).
+  dash.draw('sources', (el) => {
+    const c = rows('channels'); if (!c || !c.length) { el.textContent = '—'; return; }
+    const latest = d3.max(c, (o) => o.as_of || '');
+    const fresh = c.filter((o) => o.status === 'connected' && o.as_of === latest).map((o) => NAME[o.platform] || o.platform);
+    const stale = c.filter((o) => !(o.status === 'connected' && o.as_of === latest))
+      .map((o) => (NAME[o.platform] || o.platform) + (o.as_of ? ' (last read ' + sdate(o.as_of) + ')' : ' (never read)'));
+    el.textContent = (fresh.length ? fresh.join(', ') + ' on ' + sdate(latest) : 'none') +
+      (stale.length ? '. Not read, previous numbers shown: ' + stale.join(', ') + '.' : '. All sources read.');
+  });
 
   // Asset select
   dash.draw('asset-select', (sel) => {
